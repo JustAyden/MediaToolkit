@@ -45,7 +45,10 @@ No Python installation required for the standalone executable.
 
 ## Screenshots
 
-Coming soon.
+<img width="1920" height="1032" alt="img1" src="https://github.com/user-attachments/assets/a6a36965-ea78-4c3c-83c7-d4949cd684d0" />
+<img width="1920" height="1032" alt="img2" src="https://github.com/user-attachments/assets/16abfbb6-04df-4158-bc8c-f4138fc92b9e" />
+<img width="1920" height="1032" alt="img3" src="https://github.com/user-attachments/assets/ddea2ba3-14ce-46e5-8000-8c1052c95c59" />
+
 
 ## Installation
 
