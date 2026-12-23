@@ -1,5 +1,5 @@
 # MediaToolkit
-For most users, simply download the exe
+For most users, simply download the exe available.
 YouTube &amp; Media Downloader/Converter (Windows)
 Media Toolkit
 A Windows desktop app (Python, PySide6) that downloads audio/video from YouTube, SoundCloud and the
