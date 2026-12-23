@@ -61,9 +61,20 @@ No Python installation required for the standalone executable.
 - Python 3.10+
 - FFmpeg and FFprobe
 
+### Download FFmpeg and FFprobe
+
+Open Command Prompt and run:
+
+```cmd
+cd /d "%USERPROFILE%\Downloads"
+curl -L "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -o ffmpeg.zip
+tar -xf ffmpeg.zip
+```
+
+Copy `ffmpeg.exe` and `ffprobe.exe` from the extracted `bin` folder into the project's `vendor/ffmpeg/` folder.
 ### Setup
 
-𝗕𝗲𝗳𝗼𝗿𝗲 𝗦𝗲𝘁𝘂𝗽, 𝗙𝗙𝗺𝗽𝗲𝗴 𝗮𝗻𝗱 𝗙𝗙𝗽𝗿𝗼𝗯𝗲 𝗻𝗲𝗲𝗱 𝘁𝗼 𝗯𝗲 𝗶𝗻 \𝘃𝗲𝗻𝗱𝗼𝗿\𝗳𝗳𝗺𝗽𝗲𝗴
+𝗕𝗲𝗳𝗼𝗿𝗲 𝗦𝗲𝘁𝘂𝗽, 𝗙𝗙𝗺𝗽𝗲𝗴 𝗮𝗻𝗱 𝗙𝗙𝗽𝗿𝗼𝗯𝗲 𝗻𝗲𝗲𝗱 𝘁𝗼 𝗯𝗲 𝗶𝗻 𝘃𝗲𝗻𝗱𝗼𝗿\𝗳𝗳𝗺𝗽𝗲𝗴\
 
 ```bash
 1. py -3 -m venv .venv
