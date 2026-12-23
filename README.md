@@ -67,7 +67,13 @@ Open Command Prompt and run:
 
 ```cmd
 cd /d "%USERPROFILE%\Downloads"
+```
+
+```cmd
 curl -L "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -o ffmpeg.zip
+```
+
+```cmd
 tar -xf ffmpeg.zip
 ```
 
