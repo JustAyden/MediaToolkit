@@ -52,10 +52,10 @@ No Python installation required for the standalone executable.
 
 ## Installation
 
-1. Download the latest release.
-2. Extract the downloaded archive if necessary.
-3. Launch MediaToolkit.exe.
-
+1. Download the latest exe release.
+2. Launch MediaToolkit.exe.
+3. Enjoy!
+   
 ## Development
 
 ### Requirements
