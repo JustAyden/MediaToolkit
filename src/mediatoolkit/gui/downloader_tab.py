@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from PySide6.QtCore import QSettings, QStandardPaths, Qt
 from PySide6.QtGui import QImage, QPixmap
@@ -14,16 +14,18 @@ from PySide6.QtWidgets import (
 )
 
 from ..constants import AUDIO_BITRATES_KBPS
-from ..downloader import DownloadRequest, MediaInfo
+from ..downloader import DownloadRequest, MediaInfo, PlaylistInfo
 from ..errors import InvalidUrlError, MediaToolkitError
 from ..ffmpeg_tools import FfmpegPaths
 from ..fileutils import format_duration, parse_directory
-from ..formats import AUDIO_CODECS, build_video_options, get_audio_codec
+from ..formats import AUDIO_CODECS, VideoOption, build_video_options, get_audio_codec, video_label
+from ..constants import VIDEO_HEIGHTS
+from ..playlist import PlaylistResult
 from ..paths import default_download_dir
 from ..validation import validate_url
 from .base_tab import BaseTab, make_card
 from .widgets import ElidedLabel, OutputOptionsWidget, section_title, tonal
-from .workers import DownloadWorker, FetchInfoWorker, JobGate, ThumbnailWorker
+from .workers import DownloadWorker, FetchInfoWorker, JobGate, PlaylistWorker, ThumbnailWorker
 
 THUMB_WIDTH, THUMB_HEIGHT = 320, 180
 
@@ -43,8 +45,8 @@ class DownloaderTab(BaseTab):
         self._gate = gate
         self._tools = tools
         self._settings = QSettings("MediaToolkit", "MediaToolkit")
-        self._info: Optional[MediaInfo] = None
-        self._download_worker: Optional[DownloadWorker] = None
+        self._info: Optional[Union[MediaInfo, PlaylistInfo]] = None
+        self._download_worker: Optional[Union[DownloadWorker, PlaylistWorker]] = None
         self._last_output: Optional[Path] = None
         self._notes: List[str] = []
         self._build_ui()
@@ -72,6 +74,8 @@ class DownloaderTab(BaseTab):
         self.url_error.setWordWrap(True)
         self.url_error.hide()
         src.addWidget(self.url_error)
+        self.playlist_check = QCheckBox("Download the whole playlist (for video links that are part of one)")
+        src.addWidget(self.playlist_check)
         self.thumb_check = QCheckBox("Show thumbnail (loads the image from the site's image server)")
         self.thumb_check.setChecked(self._settings.value("show_thumbnails", True, type=bool))
         src.addWidget(self.thumb_check)
@@ -165,6 +169,7 @@ class DownloaderTab(BaseTab):
         self.fetch_button.clicked.connect(self._fetch)
         self.url_edit.returnPressed.connect(self._fetch)
         self.url_edit.textChanged.connect(self._on_url_changed)
+        self.playlist_check.toggled.connect(self._on_playlist_toggled)
         self.thumb_check.toggled.connect(self._on_thumb_toggled)
         self.embed_check.toggled.connect(self._on_embed_toggled)
         self.browse_button.clicked.connect(self._browse)
@@ -178,6 +183,7 @@ class DownloaderTab(BaseTab):
         tools_ok = self._tools.can_download
         has_info = self._info is not None
         self.url_edit.setEnabled(not busy)
+        self.playlist_check.setEnabled(not busy)
         self.fetch_button.setEnabled(tools_ok and not busy and bool(self.url_edit.text().strip()))
         self.options.setEnabled(has_info and not busy)
         self.dir_edit.setEnabled(not busy)
@@ -213,6 +219,15 @@ class DownloaderTab(BaseTab):
             self.options.clear_video_options()
         self._refresh()
 
+    def _on_playlist_toggled(self, _checked: bool) -> None:
+        """What was fetched no longer matches the choice, so it must be fetched again."""
+        if self._info is not None:
+            self._info = None
+            self.media_card.hide()
+            self.options.clear_video_options()
+            self.status_label.setText("Click Fetch info again.")
+        self._refresh()
+
     def _fetch(self) -> None:
         if not self.fetch_button.isEnabled():
             return
@@ -226,24 +241,36 @@ class DownloaderTab(BaseTab):
             return
         self._reset_result()
         self.status_label.setText("Fetching info...")
-        worker = FetchInfoWorker(url)
+        worker = FetchInfoWorker(url, self.playlist_check.isChecked())
         worker.succeeded.connect(self._on_info)
         worker.failed.connect(self._on_fetch_failed)
         worker.cancelled.connect(self._gate.release)
         self._start(worker)
 
-    def _on_info(self, info: MediaInfo) -> None:
+    def _on_info(self, info: Union[MediaInfo, PlaylistInfo]) -> None:
         self._info = info
         self.title_label.setText(info.title)
-        meta = [f"Duration {format_duration(info.duration)}"]
+        if isinstance(info, PlaylistInfo):
+            meta = [f"Playlist  \u2022  {len(info.entries)} items"]
+            video = [VideoOption(h, f"Up to {video_label(h)}", True) for h in VIDEO_HEIGHTS]
+            duration = None
+            hint = "Choose a format. Files are saved in a folder named after the playlist."
+        else:
+            meta = [f"Duration {format_duration(info.duration)}"]
+            video = build_video_options(info.formats, info.duration)
+            duration = info.duration
+            hint = "Choose an output format and click Download."
         if info.uploader:
             meta.insert(0, info.uploader)
         self.meta_label.setText("  \u2022  ".join(meta))
         self.media_card.show()
         self._load_thumbnail(info)
-        self.options.set_video_options(build_video_options(info.formats, info.duration))
-        self.options.set_audio_options(AUDIO_CODECS, AUDIO_BITRATES_KBPS, info.duration)
-        self.status_label.setText("Choose an output format and click Download.")
+        self.options.set_video_options(video)
+        if isinstance(info, PlaylistInfo):
+            combo = self.options._res_combo
+            combo.setCurrentIndex(combo.findData(1080))   # a sensible default, not 8K
+        self.options.set_audio_options(AUDIO_CODECS, AUDIO_BITRATES_KBPS, duration)
+        self.status_label.setText(hint)
         self._gate.release()
 
     def _on_fetch_failed(self, message: str) -> None:
@@ -257,7 +284,7 @@ class DownloaderTab(BaseTab):
         if self._info is not None:
             self._load_thumbnail(self._info)
 
-    def _load_thumbnail(self, info: MediaInfo) -> None:
+    def _load_thumbnail(self, info: Union[MediaInfo, PlaylistInfo]) -> None:
         self.thumb_label.clear()
         if not info.thumbnails or not self.thumb_check.isChecked():
             self.thumb_label.hide()
@@ -306,11 +333,16 @@ class DownloaderTab(BaseTab):
         self._settings.setValue("save_dir", str(dest))
         self._reset_result()
         self._set_progress(0.0)
-        request = DownloadRequest(self._info.url, self._info, selection, dest)
-        worker = DownloadWorker(request, self._tools.ffmpeg)
+        worker: Union[DownloadWorker, PlaylistWorker]
+        if isinstance(self._info, PlaylistInfo):
+            worker = PlaylistWorker(self._info, selection, dest, self._tools.ffmpeg)
+            worker.succeeded.connect(self._on_playlist_done)
+        else:
+            request = DownloadRequest(self._info.url, self._info, selection, dest)
+            worker = DownloadWorker(request, self._tools.ffmpeg)
+            worker.succeeded.connect(self._on_done)
         worker.progress.connect(self._on_progress)
         worker.note.connect(self._notes.append)
-        worker.succeeded.connect(self._on_done)
         worker.failed.connect(self._on_failed)
         worker.cancelled.connect(self._on_cancelled)
         self._download_worker = worker
@@ -348,6 +380,21 @@ class DownloaderTab(BaseTab):
         self.open_button.show()
         self._end_job()
 
+    def _on_playlist_done(self, result: PlaylistResult) -> None:
+        self._last_output = result.folder
+        self._set_progress(100.0)
+        summary = f"Saved {len(result.saved)} of {result.total} items."
+        if result.stopped_early:
+            summary += " Stopped early because the site is rate-limiting requests."
+        self.status_label.setText(summary)
+        lines = [f"Saved to: {result.folder}", *self._notes[:3]]
+        if result.failed:
+            lines += [f"{len(result.failed)} failed (details in the log):", *result.failed[:4]]
+        self.result_label.setText("\n".join(lines))
+        self.result_label.show()
+        self.open_button.show()
+        self._end_job()
+
     def _on_failed(self, message: str) -> None:
         self.status_label.setText(message)
         self._end_job()
@@ -355,7 +402,8 @@ class DownloaderTab(BaseTab):
 
     def _on_cancelled(self) -> None:
         self._set_progress(0.0)
-        self.status_label.setText("Cancelled. Temporary files were removed.")
+        kept = " Finished playlist items were kept." if isinstance(self._info, PlaylistInfo) else ""
+        self.status_label.setText("Cancelled. Temporary files were removed." + kept)
         self._end_job()
 
     def _reset_result(self) -> None:
@@ -366,4 +414,5 @@ class DownloaderTab(BaseTab):
 
     def _open_folder(self) -> None:
         if self._last_output is not None:
-            self.open_folder(self._last_output.parent)
+            path = self._last_output
+            self.open_folder(path if path.is_dir() else path.parent)

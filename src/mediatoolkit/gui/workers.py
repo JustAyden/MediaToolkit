@@ -15,6 +15,9 @@ from PySide6.QtGui import QImage
 from ..converter import ConversionRequest, run_conversion, suggest_output_stem
 from ..downloader import DownloadRequest, fetch_info, run_download
 from ..constants import PROGRESS_UI_INTERVAL
+from ..playlist import run_playlist_download
+from ..formats import OutputSelection
+from ..downloader import PlaylistInfo
 from ..errors import JobCancelled, MediaToolkitError, SaveFailedError, describe_exception
 from ..ffmpeg_tools import probe_media
 from ..fileutils import place_file
@@ -103,12 +106,13 @@ class BaseWorker(QThread):
 
 
 class FetchInfoWorker(BaseWorker):
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, whole_playlist: bool = False) -> None:
         super().__init__()
         self._url = url
+        self._whole_playlist = whole_playlist
 
     def execute(self) -> Any:
-        info = fetch_info(self._url)
+        info = fetch_info(self._url, whole_playlist=self._whole_playlist)
         self.token.raise_if_cancelled()
         return info
 
@@ -147,6 +151,20 @@ class DownloadWorker(BaseWorker):
     def execute(self) -> Any:
         return run_download(self._request, self.token, self._report, ffmpeg=self._ffmpeg,
                             on_note=self.note.emit)
+
+
+class PlaylistWorker(BaseWorker):
+    note = Signal(str)
+
+    def __init__(self, playlist: PlaylistInfo, selection: OutputSelection, dest: Path, ffmpeg: Path) -> None:
+        super().__init__()
+        self._job = (playlist, selection, dest)
+        self._ffmpeg = ffmpeg
+
+    def execute(self) -> Any:
+        playlist, selection, dest = self._job
+        return run_playlist_download(playlist, selection, dest, self.token, self._report,
+                                     ffmpeg=self._ffmpeg, on_note=self.note.emit)
 
 
 class ProbeWorker(BaseWorker):

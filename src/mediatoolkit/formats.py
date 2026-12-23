@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, List, Literal, Mapping, Optional, Sequence
 
 from .constants import (
@@ -250,6 +250,20 @@ def select_formats(formats: Sequence[FormatDict], selection: OutputSelection) ->
         if audio_only:
             audio = max(audio_only, key=_audio_score_for_mp4)
     return FormatPlan(video=video, audio=audio)
+
+
+def fit_selection(selection: OutputSelection, formats: Sequence[FormatDict]) -> OutputSelection:
+    """Treat a video height as "this or lower", for playlists where items differ.
+
+    If an item has nothing that small, its smallest resolution is used instead.
+    """
+    if selection.mode != "video":
+        return selection
+    heights = [o.height for o in build_video_options(formats) if o.available]
+    if not heights:
+        raise NoMatchingFormatError("This item has no video. Choose Audio to download it.")
+    lower = [h for h in heights if h <= int(selection.height or 0)]
+    return replace(selection, height=max(lower) if lower else min(heights))
 
 
 def format_size_estimate(f: FormatDict, duration: Optional[float]) -> int:
