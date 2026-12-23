@@ -5,7 +5,7 @@
 Download, convert, and manage audio and video files
 through a modern desktop interface.
 
-![Version](https://img.shields.io/github/v/release/JustAyden/MediaToolkit)
+[![Latest release](https://img.shields.io/github/v/release/JustAyden/MediaToolkit?label=release)](https://github.com/JustAyden/MediaToolkit/releases/latest)
 ![Platform](https://img.shields.io/badge/Platform-Windows-blue)
 ![Language](https://img.shields.io/badge/Language-Python-yellow)
 ![Stars](https://img.shields.io/github/stars/JustAyden/MediaToolkit)
