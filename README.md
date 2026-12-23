@@ -90,5 +90,3 @@ pip install -U yt-dlp
 ```
 Some recent YouTube videos may additionally need an external JavaScript runtime (for example Deno)
 available to yt-dlp; see the yt-dlp documentation if downloads fail with signature/challenge errors.
-
-Co-authored-by: Claude <noreply@anthropic.com>
