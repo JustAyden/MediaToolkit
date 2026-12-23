@@ -45,10 +45,47 @@ No Python installation required for the standalone executable.
 
 ## Screenshots
 
-<img width="1920" height="1032" alt="img1" src="https://github.com/user-attachments/assets/a6a36965-ea78-4c3c-83c7-d4949cd684d0" />
-<img width="1920" height="1032" alt="img2" src="https://github.com/user-attachments/assets/16abfbb6-04df-4158-bc8c-f4138fc92b9e" />
-<img width="1920" height="1032" alt="img3" src="https://github.com/user-attachments/assets/ddea2ba3-14ce-46e5-8000-8c1052c95c59" />
+### Media Downloader — Default Dark
 
+The default interface for downloading audio and video.
+
+<img width="100%" alt="MediaToolkit Dark Downloader" src="https://github.com/user-attachments/assets/ace80437-34cd-42b1-bcb8-f5dc89d644a7" />
+
+---
+
+### Media Converter
+
+Convert audio and video files with customizable formats, resolutions, and bitrates.
+
+<img width="100%" alt="MediaToolkit Converter" src="https://github.com/user-attachments/assets/2f06cd78-4183-4674-9f00-264d367e0f4e" />
+
+---
+
+## Available Themes
+
+MediaToolkit offers multiple visual themes to match your preferences.
+
+###  Midnight
+
+<img width="100%" alt="Midnight Theme" src="https://github.com/user-attachments/assets/513231c9-0466-4c79-a549-f2314a0b419e" />
+
+###  Red
+
+<img width="100%" alt="Red Theme" src="https://github.com/user-attachments/assets/0dd435d7-7a83-4d6e-a488-c24578fcbfa1" />
+
+###  Blue
+
+<img width="100%" alt="Blue Theme" src="https://github.com/user-attachments/assets/b8795763-f24f-4c55-8e69-7c8de8a69f6a" />
+
+###  Light
+
+<img width="100%" alt="Light Theme" src="https://github.com/user-attachments/assets/20953235-b034-4253-95ac-8eb068f40ccc" />
+
+###  Dark
+
+<img width="100%" alt="Dark Theme" src="https://github.com/user-attachments/assets/ace80437-34cd-42b1-bcb8-f5dc89d644a7" />
+
+---
 
 ## Installation
 
