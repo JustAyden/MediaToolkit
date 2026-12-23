@@ -56,8 +56,6 @@ No Python installation required for the standalone executable.
 2. Launch MediaToolkit.exe.
 3. Enjoy!
    
-## Development
-
 ### Requirements
 - Windows
 - Python 3.10+
@@ -65,11 +63,13 @@ No Python installation required for the standalone executable.
 
 ### Setup
 
+𝗕𝗲𝗳𝗼𝗿𝗲 𝗦𝗲𝘁𝘂𝗽 𝗙𝗙𝗺𝗽𝗲𝗴 𝗮𝗻𝗱 𝗙𝗙𝗽𝗿𝗼𝗯𝗲 𝗻𝗲𝗲𝗱 𝘁𝗼 𝗯𝗲 𝗶𝗻 \𝘃𝗲𝗻𝗱𝗼𝗿\𝗳𝗳𝗺𝗽𝗲𝗴"
+
 ```bash
-py -3 -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements-dev.txt
-python run.py
+1. py -3 -m venv .venv
+2. .venv\Scripts\activate
+3. pip install -r requirements-dev.txt
+4. python run.py
 ```
 
 ### Run Tests
