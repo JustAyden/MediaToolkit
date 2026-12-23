@@ -83,10 +83,16 @@ Copy `ffmpeg.exe` and `ffprobe.exe` from the extracted `bin` folder into the pro
 𝗕𝗲𝗳𝗼𝗿𝗲 𝗦𝗲𝘁𝘂𝗽, 𝗙𝗙𝗺𝗽𝗲𝗴 𝗮𝗻𝗱 𝗙𝗙𝗽𝗿𝗼𝗯𝗲 𝗻𝗲𝗲𝗱 𝘁𝗼 𝗯𝗲 𝗶𝗻 𝘃𝗲𝗻𝗱𝗼𝗿\𝗳𝗳𝗺𝗽𝗲𝗴\
 
 ```bash
-1. py -3 -m venv .venv
-2. .venv\Scripts\activate
-3. pip install -r requirements-dev.txt
-4. python run.py
+py -3 -m venv .venv
+```
+```bash
+.venv\Scripts\activate
+```
+```bash
+pip install -r requirements-dev.txt
+```
+```bash
+python run.py
 ```
 
 ### Run Tests
