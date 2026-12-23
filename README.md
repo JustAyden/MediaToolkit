@@ -1,7 +1,7 @@
 # MediaToolkit
+For most users, simply download the exe
 YouTube &amp; Media Downloader/Converter (Windows)
 Media Toolkit
-For most users, simply download the exe
 A Windows desktop app (Python, PySide6) that downloads audio/video from YouTube, SoundCloud and the
 other sites supported by yt-dlp, and converts local media files,
 using a bundled FFmpeg. It ships as a single `MediaToolkit.exe`.
