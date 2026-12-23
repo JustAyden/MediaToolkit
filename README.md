@@ -24,6 +24,7 @@ No Python installation required for the standalone executable.
 ### Media Downloader
 - YouTube, SoundCloud and yt-dlp-supported websites
 - Video downloads up to the source resolution
+- Playlist downloads into a folder named after the playlist, numbered in order
 - MP3, FLAC, Opus, WAV and M4A audio
 - Adjustable audio bitrate
 - Download progress, speed and ETA
@@ -42,6 +43,19 @@ No Python installation required for the standalone executable.
 - Safe file naming
 - Error logging
 - No silent file overwrites
+
+## Playlists
+
+Paste a playlist link and click **Fetch info**. For a video link that belongs to a playlist,
+tick **Download the whole playlist** first.
+
+- Resolution means "up to": items without it use the next lower one.
+- Items that fail (private, deleted, blocked) are listed and the rest continue.
+- Cancelling keeps the files already finished.
+- Downloading the same playlist again makes a new folder, such as `Name (1)`.
+- For a YouTube channel, paste the link to its Videos tab.
+
+Keep yt-dlp updated (`pip install -U "yt-dlp[default]"`, then rebuild), since sites change often.
 
 ## Installation
 

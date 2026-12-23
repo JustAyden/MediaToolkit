@@ -8,7 +8,7 @@ import time
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from .constants import (
     CONCURRENT_FRAGMENTS,
@@ -72,6 +72,25 @@ class DownloadRequest:
     info: MediaInfo
     selection: OutputSelection
     dest_dir: Path
+    name_prefix: str = ""              # e.g. "03 - " to keep playlist order
+
+
+@dataclass(frozen=True)
+class PlaylistEntry:
+    """One item of a playlist. Its formats are read when its turn comes."""
+
+    url: str
+    title: str
+    info: Optional[MediaInfo] = None   # set when the site listed the formats up front
+
+
+@dataclass(frozen=True)
+class PlaylistInfo:
+    url: str
+    title: str
+    uploader: Optional[str]
+    entries: Tuple[PlaylistEntry, ...]
+    thumbnails: Tuple[str, ...] = ()
 
 
 class _YdlLogger:
@@ -123,18 +142,53 @@ def _formats_from_info(info: Dict[str, Any]) -> Tuple[FormatDict, ...]:
     return tuple({k: f.get(k) for k in _FORMAT_KEYS if k in f} for f in formats)
 
 
-def fetch_info(url: str, *, ydl_factory: YdlFactory = default_ydl_factory) -> MediaInfo:
-    """Read title, duration, thumbnail URLs and formats without downloading anything."""
+def fetch_info(url: str, *, whole_playlist: bool = False,
+               ydl_factory: YdlFactory = default_ydl_factory) -> Union[MediaInfo, PlaylistInfo]:
+    """Read metadata without downloading anything.
+
+    A playlist link gives a PlaylistInfo. A link to one video inside a playlist
+    (``watch?v=...&list=...``) gives only that video unless ``whole_playlist`` is set.
+    """
     url = validate_url(url)
     opts = base_ydl_options()
     opts["skip_download"] = True
+    opts["noplaylist"] = not whole_playlist
+    opts["extract_flat"] = "in_playlist"   # list playlist items quickly, without opening each one
     with ydl_factory(opts) as ydl:
         info = ydl.extract_info(url, download=False)
-    if info and info.get("_type") == "playlist":
+    if info and info.get("_type") in ("playlist", "multi_video"):
         entries = [e for e in (info.get("entries") or []) if e]
-        info = entries[0] if entries else None
+        if len(entries) == 1 and entries[0].get("formats"):   # a page wrapping a single video
+            return _media_info(url, entries[0])
+        return _playlist_info(url, info, entries)
     if not info:
         raise NoMatchingFormatError("No media was found at that URL.")
+    return _media_info(url, info)
+
+
+def _playlist_info(url: str, info: Dict[str, Any], raw: Sequence[Dict[str, Any]]) -> PlaylistInfo:
+    entries: List[PlaylistEntry] = []
+    for n, item in enumerate(raw, start=1):
+        title = str(item.get("title") or f"Item {n}")
+        link = str(item.get("webpage_url") or item.get("url") or "")
+        ready: Optional[MediaInfo] = None
+        if item.get("formats"):
+            ready = _media_info(link or url, item)
+        if link or ready:
+            entries.append(PlaylistEntry(link or url, title, ready))
+    if not entries:
+        raise NoMatchingFormatError("That playlist has no items that can be downloaded.")
+    thumbs = pick_thumbnail_urls(info) or pick_thumbnail_urls(raw[0])
+    return PlaylistInfo(
+        url=url,
+        title=str(info.get("title") or "Playlist"),
+        uploader=info.get("uploader") or info.get("channel"),
+        entries=tuple(entries),
+        thumbnails=tuple(thumbs),
+    )
+
+
+def _media_info(url: str, info: Dict[str, Any]) -> MediaInfo:
     formats = _formats_from_info(info)
     if not formats:
         raise NoMatchingFormatError("No downloadable formats were found at that URL.")
@@ -379,7 +433,7 @@ def run_download(request: DownloadRequest, token: CancelToken, on_progress: Prog
         on_progress(99.0, "Saving...")
         # Audio files are named after the song ("K Like A Russian.mp3"); videos keep the full title.
         stem = song_names_for(request.info).title if selection.mode == "audio" else request.info.title
-        target = build_output_path(request.dest_dir, stem, ext)
+        target = build_output_path(request.dest_dir, request.name_prefix + stem, ext)
         final = place_file(out_tmp, target, move=True)
         on_progress(100.0, "Done")
         return final
